@@ -1,11 +1,18 @@
 
 import type { Pool } from "./types";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 const PRO="https://pro-api.coingecko.com/api/v3";
 const GT="https://api.geckoterminal.com/api/v2";
-export const hasKey=()=>Boolean(process.env.COINGECKO_API_KEY);
+/** Workers secrets are bindings: read via Cloudflare context, fall back to process.env (local dev). */
+export function apiKey():{key:string|null;source:"binding"|"process.env"|null}{
+  try{ const v=(getCloudflareContext().env as any)?.COINGECKO_API_KEY; if(v) return {key:String(v),source:"binding"}; }catch{}
+  const v=process.env.COINGECKO_API_KEY; return v?{key:v,source:"process.env"}:{key:null,source:null};
+}
+export const hasKey=()=>Boolean(apiKey().key);
+export class UpstreamError extends Error{ constructor(public status:number){ super(`upstream ${status}`);} }
 async function getJson(url:string,headers:Record<string,string>={},ttl=3600){
   const r=await fetch(url,{headers:{accept:"application/json",...headers},next:{revalidate:ttl}});
-  if(!r.ok) throw new Error(`upstream ${r.status}`);
+  if(!r.ok) throw new UpstreamError(r.status);
   return r.json();
 }
 function mapPool(d:any):Pool{const a=d.attributes||{};const rel=d.relationships||{};
@@ -19,8 +26,8 @@ export async function megafilterCohort(ageDays:number,pages=3):Promise<Pool[]>{
   const min=ageDays*24, max=(ageDays+Math.max(1,Math.round(ageDays*0.5)))*24;
   const pools:Pool[]=[];
   for(let page=1;page<=pages;page++){
-    const q=new URLSearchParams({networks:"solana",pool_created_hour_min:String(min),pool_created_hour_max:String(max),sort:"pool_created_at_desc",page:String(page)});
-    const j=await getJson(`${PRO}/onchain/pools/megafilter?${q}`,{"x-cg-pro-api-key":process.env.COINGECKO_API_KEY!});
+    const q=new URLSearchParams({networks:"solana",pool_created_hour_min:String(min),pool_created_hour_max:String(max),sort:"pool_created_at_desc",include:"base_token,dex",page:String(page)});
+    const j=await getJson(`${PRO}/onchain/pools/megafilter?${q}`,{"x-cg-pro-api-key":apiKey().key!});
     const data=j.data||[]; pools.push(...data.map(mapPool)); if(data.length<20) break;
   }
   return pools;
@@ -31,7 +38,7 @@ export async function publicPools(kind:"new_pools"|"trending_pools"):Promise<Poo
 }
 export async function mintPools(mint:string):Promise<Pool[]>{
   if(hasKey()){
-    const j=await getJson(`${PRO}/onchain/networks/solana/tokens/${encodeURIComponent(mint)}/pools`,{"x-cg-pro-api-key":process.env.COINGECKO_API_KEY!},60);
+    const j=await getJson(`${PRO}/onchain/networks/solana/tokens/${encodeURIComponent(mint)}/pools`,{"x-cg-pro-api-key":apiKey().key!},60);
     return (j.data||[]).map(mapPool);
   }
   const j=await getJson(`${GT}/networks/solana/tokens/${encodeURIComponent(mint)}/pools?page=1`,{},60);
@@ -40,6 +47,6 @@ export async function mintPools(mint:string):Promise<Pool[]>{
 export async function solanaContext(){
   const url=hasKey()?`${PRO}/coins/markets?vs_currency=usd&category=solana-ecosystem&per_page=5&order=market_cap_desc`
     :`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&category=solana-ecosystem&per_page=5&order=market_cap_desc`;
-  const j=await getJson(url,hasKey()?{"x-cg-pro-api-key":process.env.COINGECKO_API_KEY!}:{},900);
+  const j=await getJson(url,hasKey()?{"x-cg-pro-api-key":apiKey().key!}:{},900);
   return (Array.isArray(j)?j:[]).map((c:any)=>({name:c.name,symbol:String(c.symbol||"").toUpperCase(),price:c.current_price,change24h:c.price_change_percentage_24h}));
 }
