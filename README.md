@@ -6,7 +6,7 @@
 Built for the Superteam Earn × CoinGecko **Long Tail** hackathon
 (Analytics, Data & Media track), December 2026.
 
-**Live demo:** _TBD (Vercel)_ · **Data by CoinGecko**
+**Live demo:** _TBD (Cloudflare Workers)_ · **Data by CoinGecko**
 
 ## What it does
 
@@ -74,9 +74,20 @@ cp .env.example .env   # optional: paste your CoinGecko Analyst/Pro key
 npm run dev            # http://localhost:3000
 ```
 
-Production: `npm run build && npm start`. Deploy on Vercel by importing the
-repo and setting `COINGECKO_API_KEY` in Project → Settings → Environment
-Variables.
+Production runs on **Cloudflare Workers** via the OpenNext adapter
+(`@opennextjs/cloudflare`):
+
+```bash
+npm run preview   # build + run locally in the Workers runtime
+npm run deploy    # build + deploy to Cloudflare Workers
+```
+
+Cloudflare dashboard (Workers Builds, Git integration) settings:
+Build command `npx opennextjs-cloudflare build`, Deploy command
+`npx wrangler deploy`. Set `COINGECKO_API_KEY` as a Worker secret /
+environment variable in the Cloudflare dashboard (Settings → Variables and
+Secrets) — never commit it. Without the key the app still runs in keyless
+fallback mode (see above).
 
 ## Screenshots
 
@@ -84,5 +95,5 @@ _TBD — add 2–4 screenshots of the live demo before submission._
 
 ## Stack
 
-Next.js (App Router) + TypeScript, hand-rolled SVG charts, no database,
-no paid services.
+Next.js (App Router) + TypeScript on Cloudflare Workers (OpenNext adapter),
+hand-rolled SVG charts, no database, no paid services.
