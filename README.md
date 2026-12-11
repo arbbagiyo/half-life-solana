@@ -97,7 +97,13 @@ fallback mode (see above).
 
 ## Screenshots
 
-_TBD — add 2–4 screenshots of the live demo before submission._
+Live production, 11 Dec 2026 (LIVE CoinGecko megafilter mode):
+
+![Half-Life desktop — survival curve](screenshots/desktop-home.png)
+
+![Survival by venue + mint checker (USDC mint graded THRIVING)](screenshots/desktop-mint-check.png)
+
+![Half-Life mobile](screenshots/mobile-home.png)
 
 ## Stack
 
