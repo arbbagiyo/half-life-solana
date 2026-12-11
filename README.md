@@ -6,17 +6,19 @@
 Built for the Superteam Earn × CoinGecko **Long Tail** hackathon
 (Analytics, Data & Media track), December 2026.
 
-**Live demo:** _TBD (Cloudflare Workers)_ · **Data by CoinGecko**
+**Live demo:** https://half-life-solana.kakekzeus121.workers.dev/ · **Data by CoinGecko**
 
 ## What it does
 
-- **Survival curve** — pool cohorts by age (1d, 3d, 7d, 14d, 30d, 60d, 90d),
-  each classified *alive* (reserve ≥ $10k **and** 24h volume ≥ $1k),
-  *zombie* (reserve ≥ $1k, below the alive bar) or *dead* (reserve < $1k).
-  Headline metric: the **liquidity half-life** — interpolated age where the
-  alive share crosses 50%.
-- **By-venue breakdown** — alive share per Solana DEX/launchpad
-  (PumpSwap, Raydium, Orca, Meteora, …) across the sampled cohorts.
+- **Survival curve** — pool cohorts in narrow age windows (1–2d … 90–97d),
+  each pool classified *thriving* (reserve ≥ $10k **and** 24h volume ≥ $1k),
+  *alive* (≥ $1k reserve, ≥ $100 volume), *zombie* (≥ $1k reserve, < $100
+  volume) or *dead* (< $1k reserve). Live data showed thriving is ~0–5% at
+  **every** age — the typical launch never reaches healthy liquidity — so the
+  product reports the full distribution: not-dead vs thriving curves, median
+  and p90 reserve, and median volume per cohort.
+- **By-venue breakdown** — thriving / not-dead share and median reserve per
+  Solana DEX/launchpad across the sampled cohorts.
 - **Survivors table** — deepest still-alive pools from the 30d+ cohorts, with
   Solscan links for pool and mint.
 - **Check a mint** — paste any Solana SPL mint; its pools are fetched and the
@@ -57,10 +59,14 @@ No wallet connection or signing is required.
 
 ## Methodology & honesty
 
-- Cohorts are **samples, not a census**: first pools returned per megafilter
-  age window, sorted newest-first. Sample sizes (`n=`) are shown next to
-  every percentage, in the UI, the share card and the CSV.
-- Thresholds (alive/zombie/dead) are stated on-page.
+- Cohorts are **samples, not a census**: first 60 pools returned per narrow
+  megafilter age window, sorted newest-first. We deliberately do **not** sort
+  by reserve/volume — that would cherry-pick winners and inflate survival.
+  Venue mix therefore reflects launch volume (launchpads dominate).
+- Medians/p90 instead of means: a few huge stablecoin pools would distort
+  averages beyond recognition.
+- Sample sizes (`n=`) are shown next to every percentage, in the UI, the
+  share card and the CSV. Thresholds are stated on-page.
 - Sample data (keyless mode) is labeled as such everywhere it appears and is
   never presented as live market data.
 - No price predictions, no buy/sell signals.

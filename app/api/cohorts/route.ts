@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { apiKey, megafilterCohort, UpstreamError } from "@/lib/coingecko";
 import { sampleCohort } from "@/lib/sample";
-import { cohortStats, halfLife, venueStats, classify } from "@/lib/stats";
+import { cohortStats, venueStats, classify } from "@/lib/stats";
 import type { CohortPayload, Pool } from "@/lib/types";
 export const dynamic="force-dynamic";
 const AGES=[1,3,7,14,30,60,90];
@@ -18,10 +18,9 @@ export async function GET(){
   const older=byAge.slice(4).flat();
   const payload:CohortPayload={mode,generatedAt:new Date().toISOString(),cohorts,
     venues:venueStats(byAge.flat()),
-    survivors:older.filter(p=>classify(p)==="alive").sort((a,b)=>b.reserveUsd-a.reserveUsd).slice(0,12),
-    halfLifeDays:halfLife(cohorts),
+    survivors:older.filter(p=>classify(p)==="thriving").sort((a,b)=>b.reserveUsd-a.reserveUsd).slice(0,12),
     note:mode==="live"
-      ?"Live CoinGecko megafilter samples: first pools returned per age window, sorted newest-first. Sample, not census."
+      ?"Live CoinGecko megafilter samples: first 60 pools returned per narrow age window (newest-first). A time-slice sample, not a census — venue mix reflects who launches most, mostly launchpads."
       :key?`SAMPLE DATA — megafilter request failed (upstream status ${upstreamStatus}). Sample, not census.`
       :"SAMPLE DATA — no COINGECKO_API_KEY visible to the Worker. Set it as a Workers secret. Sample, not census.",
     diag:{keyPresent:Boolean(key),keySource:source,upstreamStatus}};

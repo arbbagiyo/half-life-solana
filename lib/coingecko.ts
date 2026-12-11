@@ -23,7 +23,8 @@ function mapPool(d:any):Pool{const a=d.attributes||{};const rel=d.relationships|
     gtScore:a.gt_score!=null?Number(a.gt_score):null,baseMint:strip(rel.base_token?.data?.id||null)};}
 /** Analyst megafilter cohort: pools created in an age window (hours). Server-side key only. */
 export async function megafilterCohort(ageDays:number,pages=3):Promise<Pool[]>{
-  const min=ageDays*24, max=(ageDays+Math.max(1,Math.round(ageDays*0.5)))*24;
+  const width=ageDays<=7?1:ageDays<=14?2:ageDays<=30?3:7; // narrow, homogeneous age window
+  const min=ageDays*24, max=(ageDays+width)*24;
   const pools:Pool[]=[];
   for(let page=1;page<=pages;page++){
     const q=new URLSearchParams({networks:"solana",pool_created_hour_min:String(min),pool_created_hour_max:String(max),sort:"pool_created_at_desc",include:"base_token,dex",page:String(page)});
@@ -33,6 +34,13 @@ export async function megafilterCohort(ageDays:number,pages=3):Promise<Pool[]>{
   return pools;
 }
 export async function publicPools(kind:"new_pools"|"trending_pools"):Promise<Pool[]>{
+  // Prefer the Pro onchain endpoints when a key exists: the public
+  // GeckoTerminal API rate-limits shared Worker egress IPs (empty panels).
+  if(hasKey()){
+    const j=await getJson(`${PRO}/onchain/networks/solana/${kind}?include=base_token,dex&page=1`,
+      {"x-cg-pro-api-key":apiKey().key!},300);
+    return (j.data||[]).map(mapPool);
+  }
   const j=await getJson(`${GT}/networks/solana/${kind}?page=1`,{},300);
   return (j.data||[]).map(mapPool);
 }
